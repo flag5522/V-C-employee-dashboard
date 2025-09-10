@@ -22,6 +22,8 @@ A modern, enterprise-grade Angular employee management system with professional 
 - **Loading States**: Professional loading indicators with backdrop blur effects
 - **Empty States**: Contextual messages with clear call-to-actions
 - **Accessibility**: WCAG-compliant focus states and keyboard navigation
+ - **Stats Cards**: At-a-glance totals and per-department counts that reflect filters
+ - **List/Cards View Toggle**: Switch between a data table and responsive card grid
 
 ### Validation & Security
 - **Form Validation**: 
@@ -122,7 +124,7 @@ enum Department {
 - **Add Employee**: Form with validation for all required fields
 - **Edit Employee**: Pre-populated form with existing employee data
 - **Delete Employee**: Confirmation dialog before deletion
-- **View Employees**: Responsive table with employee information
+- **View Employees**: Responsive table with employee information or card grid view
 
 ### 2. Search & Filter
 - **Global Search**: Search across name and email fields

@@ -48,6 +48,34 @@ import { Employee, Department } from '../../models/employee.model';
         </div>
       </div>
 
+      <!-- Stats Cards (based on current filters) -->
+      <div class="container-fluid mb-4">
+        <div class="row g-3" *ngIf="(departmentStats$ | async) as stats">
+          <div class="col-12 col-md-3">
+            <div class="card stat-card">
+              <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                  <div class="stat-label">Total Employees</div>
+                  <div class="stat-value">{{ (filteredEmployees$ | async)?.length || 0 }}</div>
+                </div>
+                <i class="fas fa-users stat-icon text-primary"></i>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-2" *ngFor="let s of stats">
+            <div class="card stat-card">
+              <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                  <div class="stat-label">{{ s.department }}</div>
+                  <div class="stat-value">{{ s.count }}</div>
+                </div>
+                <i class="fas stat-icon" [ngClass]="s.iconClass"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Professional Filters Section -->
       <div class="container-fluid">
         <div class="filter-card">
@@ -95,6 +123,16 @@ import { Employee, Department } from '../../models/employee.model';
                   <option value="date-desc">Date (Newest)</option>
                 </select>
               </div>
+              <div class="col-12 d-flex justify-content-end">
+                <div class="btn-group" role="group" aria-label="View toggle">
+                  <button type="button" class="btn" [class.btn-primary]="viewMode==='list'" [class.btn-outline-primary]="viewMode!=='list'" (click)="setViewMode('list')">
+                    <i class="fas fa-list me-2"></i>List
+                  </button>
+                  <button type="button" class="btn" [class.btn-primary]="viewMode==='cards'" [class.btn-outline-primary]="viewMode!=='cards'" (click)="setViewMode('cards')">
+                    <i class="fas fa-th-large me-2"></i>Cards
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -109,7 +147,7 @@ import { Employee, Department } from '../../models/employee.model';
               <span class="employee-count">{{(filteredEmployees$ | async)?.length || 0}}</span>
             </h5>
           </div>
-          <div class="table-responsive">
+          <div class="table-responsive" *ngIf="viewMode==='list'">
             <table class="table table-hover mb-0" *ngIf="(filteredEmployees$ | async)?.length; else noEmployees">
               <thead>
                 <tr>
@@ -195,6 +233,33 @@ import { Employee, Department } from '../../models/employee.model';
                 </button>
               </div>
             </ng-template>
+          </div>
+          <div *ngIf="viewMode==='cards'" class="p-3">
+            <div class="row g-3" *ngIf="(filteredEmployees$ | async) as list; else noEmployees">
+              <div class="col-12 col-sm-6 col-lg-4 col-xl-3" *ngFor="let employee of list; trackBy: trackByEmployeeId">
+                <div class="card h-100 employee-card">
+                  <div class="card-body d-flex flex-column">
+                    <div class="d-flex align-items-center mb-3">
+                      <div class="avatar me-3">{{getInitials(employee.name)}}</div>
+                      <div>
+                        <div class="employee-name">{{employee.name}}</div>
+                        <a [href]="'mailto:' + employee.email" class="employee-email">{{employee.email}}</a>
+                      </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between mt-auto">
+                      <span class="badge" [class]="getDepartmentBadgeClass(employee.department)">{{employee.department}}</span>
+                      <small class="text-muted">{{employee.dateOfJoining | date:'mediumDate'}}</small>
+                    </div>
+                  </div>
+                  <div class="card-footer bg-transparent border-top-0 pt-0">
+                    <div class="btn-group w-100">
+                      <button class="btn btn-sm btn-outline-primary" (click)="editEmployee(employee.id)"><i class="fas fa-edit me-1"></i>Edit</button>
+                      <button class="btn btn-sm btn-outline-danger" (click)="deleteEmployee(employee)"><i class="fas fa-trash me-1"></i>Delete</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -361,6 +426,21 @@ import { Employee, Department } from '../../models/employee.model';
       border-radius: var(--radius);
       margin-left: var(--space-2);
     }
+
+    .stat-card .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .stat-card .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+    .stat-icon { font-size: 1.5rem; opacity: 0.9; }
+    .employee-card .employee-name { font-weight: 600; }
     
     .empty-state {
       padding: var(--space-16) var(--space-8);
@@ -407,6 +487,7 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
   
   employees$ = this.employeeService.getEmployees();
   isDarkMode$ = this.themeService.isDarkMode$;
+  viewMode: 'list' | 'cards' = 'list';
   
   // Reactive subjects for filters
   private searchTermSubject = new BehaviorSubject<string>('');
@@ -420,6 +501,40 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
   
   departments = Object.values(Department);
   
+  // Build department stats from the same inputs as filteredEmployees$ to avoid init order issues
+  departmentStats$ = combineLatest([
+    this.employees$,
+    this.searchTermSubject,
+    this.selectedDepartmentSubject,
+    this.sortBySubject
+  ]).pipe(
+    map(([employees, searchTerm, department]) => {
+      let list = [...employees];
+      if (searchTerm) {
+        const term = searchTerm.toLowerCase();
+        list = list.filter(emp => emp.name.toLowerCase().includes(term) || emp.email.toLowerCase().includes(term));
+      }
+      if (department) {
+        list = list.filter(emp => emp.department === department);
+      }
+      const counts: Record<string, number> = {};
+      for (const emp of list) {
+        counts[emp.department] = (counts[emp.department] || 0) + 1;
+      }
+      const iconClassMap: Record<string, string> = {
+        [Department.HR]: 'fa-building text-info',
+        [Department.ENGINEERING]: 'fa-microchip text-primary',
+        [Department.SALES]: 'fa-chart-line text-success',
+        [Department.MARKETING]: 'fa-bullhorn text-warning'
+      };
+      return Object.entries(counts).map(([department, count]) => ({
+        department,
+        count,
+        iconClass: iconClassMap[department] || 'fa-building'
+      }));
+    })
+  );
+
   filteredEmployees$ = combineLatest([
     this.employees$,
     this.searchTermSubject,
@@ -475,6 +590,10 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  setViewMode(mode: 'list' | 'cards'): void {
+    this.viewMode = mode;
   }
 
   onSearchChange(): void {
