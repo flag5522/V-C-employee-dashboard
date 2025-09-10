@@ -48,6 +48,25 @@ import { Employee, Department } from '../../models/employee.model';
         </div>
       </div>
 
+      <!-- Shared empty state template accessible to all views -->
+      <ng-template #noEmployees>
+        <div class="empty-state">
+          <i class="fas fa-users empty-state-icon"></i>
+          <h5 class="empty-state-title">No employees found</h5>
+          <p class="empty-state-description">
+            <span *ngIf="searchTerm || selectedDepartment; else noEmployeesAtAll">
+              Try adjusting your search or filter criteria.
+            </span>
+            <ng-template #noEmployeesAtAll>
+              Get started by adding your first employee.
+            </ng-template>
+          </p>
+          <button class="btn btn-primary" (click)="addEmployee()">
+            <i class="fas fa-plus me-2"></i>Add First Employee
+          </button>
+        </div>
+      </ng-template>
+
       <!-- Stats Cards (based on current filters) -->
       <div class="container-fluid mb-4">
         <div class="row g-3" *ngIf="(departmentStats$ | async) as stats">
@@ -216,23 +235,7 @@ import { Employee, Department } from '../../models/employee.model';
               </tbody>
             </table>
             
-            <ng-template #noEmployees>
-              <div class="empty-state">
-                <i class="fas fa-users empty-state-icon"></i>
-                <h5 class="empty-state-title">No employees found</h5>
-                <p class="empty-state-description">
-                  <span *ngIf="searchTerm || selectedDepartment; else noEmployeesAtAll">
-                    Try adjusting your search or filter criteria.
-                  </span>
-                  <ng-template #noEmployeesAtAll>
-                    Get started by adding your first employee.
-                  </ng-template>
-                </p>
-                <button class="btn btn-primary" (click)="addEmployee()">
-                  <i class="fas fa-plus me-2"></i>Add First Employee
-                </button>
-              </div>
-            </ng-template>
+            
           </div>
           <div *ngIf="viewMode==='cards'" class="p-3">
             <div class="row g-3" *ngIf="(filteredEmployees$ | async) as list; else noEmployees">
@@ -391,15 +394,16 @@ import { Employee, Department } from '../../models/employee.model';
     .filter-card {
       background-color: var(--bg-elevated);
       border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius-xl);
       box-shadow: var(--shadow-sm);
+      overflow: hidden; /* ensure rounded corners clip inner content */
       margin-bottom: var(--space-6);
     }
     
     .table-card {
       background-color: var(--bg-elevated);
       border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius-xl);
       box-shadow: var(--shadow-sm);
       overflow: hidden;
     }

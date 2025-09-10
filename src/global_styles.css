@@ -430,7 +430,7 @@ body {
 /* Professional Card System */
 .card {
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
   transition: all var(--transition);
   background-color: var(--bg-elevated);
